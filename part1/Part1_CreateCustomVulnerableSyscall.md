@@ -34,28 +34,7 @@ Using `--depth 1` and `--single-branch` pulls only the latest commit on that sin
 
 So how to compile and emulate that kernel I won't explain it here but there's how-to blogpost for that:
 
-<<<<<<< HEAD
-https://streypaws.github.io/posts/Android-Kernel-Build-Debugging/#emulate-the-android-kernel-using-qemu
-
-So now we get our kernel now let's create our first custom vulnerable syscall.
-
-## Step 1: Define the UAPI Header
-
-Both kernel space and user space need matching command enums and object layout definitions. Create `include/uapi/linux/crow_uaf.h`:
-
-```
-=======
 https://streypaws.github.io/posts/Android-Kernel-Build-Debugging/
-
-#### Installing package we need
-
-``````c
-sudo apt update && sudo apt install -y \
-  git build-essential make flex bison bc \
-  libssl-dev libelf-dev dwarves libncurses-dev \
-  gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
-  qemu-system-arm cpio
-``````
 
 So now we get our kernel now let's create our first custom vulnerable syscall.
 
@@ -67,8 +46,7 @@ https://github.com/Cyb3rCr0wCC/create_hack_vulnerable_syscall
 
 Both kernel space and user space need matching command enums and object layout definitions. Stuffs like structs enums that will be visible and usable by userspace program need to be defined in include/uapi/linux.  Create `include/uapi/linux/crow_uaf.h`:
 
-```c
->>>>>>> 73dab2c (Complete: part1)
+```
 /* SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note */
 #ifndef _UAPI_LINUX_CROW_UAF_H
 #define _UAPI_LINUX_CROW_UAF_H
@@ -91,15 +69,6 @@ struct crow_uaf_obj {
 #endif /* _UAPI_LINUX_CROW_UAF_H */
 ```
 
-<<<<<<< HEAD
-## Step 2: Implement the Custom Syscall (`kernel/crow_uaf.c`)
-
-Create `kernel/crow_uaf.c` with `SYSCALL_DEFINE4(crow_uaf, ...)` managing a small table of heap-allocated objects (`slots[MAX_SLOTS]`). Each object stores a function pointer (`fn`) and a 64-bit `cookie`.
-
-C
-
-```
-=======
 We will use `crow_uaf_cmd` commands when we call syscall from userspace. 
 
 ## Step 2: Implement the Custom Syscall (`crow_uaf/crow_uaf.c`)
@@ -107,7 +76,6 @@ We will use `crow_uaf_cmd` commands when we call syscall from userspace.
 Create folder called `crow_uaf` at root of our kernel project dir then create `crow_uaf/crow_uaf.c` with `SYSCALL_DEFINE4(crow_uaf, ...)` managing a small table of heap-allocated objects (`slots[MAX_SLOTS]`). Each object stores a function pointer (`fn`) and a 64-bit `cookie`.
 
 ```c
->>>>>>> 73dab2c (Complete: part1)
 // SPDX-License-Identifier: GPL-2.0
 #include <linux/kernel.h>
 #include <linux/syscalls.h>
@@ -207,49 +175,14 @@ Notice what happens during `CROW_UAF_CMD_FREE`: `kfree(obj)` releases the alloca
 
 ## Step 3: Wire the Syscall into the Kernel Tree
 
-<<<<<<< HEAD
-Wire `crow_uaf` into the build system, syscall prototypes, and ARM64/generic syscall table:
-
-1. **Build object:** Add `crow_uaf.o` to `obj-y` in `kernel/Makefile`:
-
-   Makefile
-=======
 Wire `crow_uaf` into the build system, syscall and ARM64/generic syscall table:
 
 1. **Build object:** Add `crow_uaf.o` to `obj-y` in `crow_uaf/Makefile`:
->>>>>>> 73dab2c (Complete: part1)
 
    ```
    obj-y += crow_uaf.o
    ```
 
-<<<<<<< HEAD
-2. **Syscall prototype:** Declare `sys_crow_uaf` in `include/linux/syscalls.h`:
-
-   C
-
-   ```
-   asmlinkage long sys_crow_uaf(int cmd, int slot, void __user *buf, size_t len);
-   ```
-
-3. **Syscall table entry:** Assign syscall number `451` (`__NR_crow_uaf`) in `include/uapi/asm-generic/unistd.h` (used by `arm64`) and increment `__NR_syscalls` accordingly:
-
-   C
-
-   ```
-   #define __NR_crow_uaf 451
-   __SYSCALL(__NR_crow_uaf, sys_crow_uaf)
-   ```
-
-## Step 4: Build the ARM64 Kernel
-
-From `/home/cybercrow/android-kernel-lab/android14-6.1-deprecated`, configure and build for `arm64`:
-
-Bash
-
-```
-cd /home/cybercrow/android-kernel-lab/android14-6.1-deprecated
-=======
 2. **Syscall table entry:** Assign syscall number `451` (`__NR_crow_uaf`) in `include/uapi/asm-generic/unistd.h` (used by `arm64`) and increment `__NR_syscalls` accordingly, but if we look at that file:
 
    ![image-20261210101433700](./imgs/unistd.h.png)
@@ -277,24 +210,11 @@ And our `include/uapi/asm-generic/unistd.h`  looks like this
 From kernel source code root directory,  configure and build for `arm64`:
 
 ```
->>>>>>> 73dab2c (Complete: part1)
 export ARCH=arm64
 export SUBARCH=arm64
 export CROSS_COMPILE=aarch64-linux-gnu-
 
 make defconfig
-<<<<<<< HEAD
-make -j"$(nproc)" Image
-```
-
-## Step 5: Write and Run the User-Space Test Harness
-
-Our test binary exercises `CROW_UAF_CMD_ALLOC`, `CROW_UAF_CMD_READ`, `CROW_UAF_CMD_WRITE`, `CROW_UAF_CMD_CALL`, and `CROW_UAF_CMD_FREE` on `SLOT 1` and includes the cleanup guard comment when a command fails:
-
-C
-
-```
-=======
 make -j"$(nproc)"
 ```
 
@@ -316,7 +236,7 @@ Our test binary exercises `CROW_UAF_CMD_ALLOC`, `CROW_UAF_CMD_READ`, `CROW_UAF_C
 `main.c`
 
 ```c
->>>>>>> 73dab2c (Complete: part1)
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -421,38 +341,18 @@ cleanup:
     fprintf(stderr, "[-] Test failed; attempting cleanup\n");
 
     /*
-<<<<<<< HEAD
-- Do not issue another syscall on this slot if its state
-- is uncertain: the kernel implementation leaves dangling
-- pointers after FREE.
-=======
      * Do not issue another syscall on this slot if its state
      * is uncertain: the kernel implementation leaves dangling
      * pointers after FREE.
->>>>>>> 73dab2c (Complete: part1)
      */
 
     return EXIT_FAILURE;
 }
-<<<<<<< HEAD
-=======
 
->>>>>>> 73dab2c (Complete: part1)
 ```
 
 Compile statically for `arm64` using the kernel's UAPI header path and run it inside your ARM64 test environment:
 
-<<<<<<< HEAD
-Bash
-
-```
-aarch64-linux-gnu-gcc -static \
-    -I/home/cybercrow/android-kernel-lab/android14-6.1-deprecated/include/uapi \
-    test_crow_uaf.c -o test_crow_uaf
-```
-
-Once your test harness runs cleanly end-to-end (`ALLOC` -> `READ` -> `WRITE` -> `CALL` -> `FREE`), you have a working baseline syscall ready for **Part 2: Hacking the Use-After-Free**.
-=======
 ```bash
 aarch64-linux-gnu-gcc -Wall -O2 \
   -I/tmp/uapi_hdr/include \
@@ -472,11 +372,11 @@ After reading and doing steps shown in **streypaws** blogpost you will get somet
 
 
 
-## Step 8 Test it 
+Step 8 Test it 
 
 Compile and upload our userspace code to emulated kernel.
 
-![image-20261210104636069](./imgs/compile_and_upload.png)
+![image-20261210104636069](/home/cybercrow/Documents/Projects/BlogPost/CreateHackCustomSyscall/part1/imgs/compile_and_upload.png)
 
 Compilation command shown in **Step 6.**
 
@@ -495,4 +395,3 @@ We got some kernel messages showing that our syscall from userspace was successf
 That wraps up Part 1. We have a custom ARM64 Android kernel (`deprecated/android14-6.1-2024-04`) built and running in emulation, wired up with our `crow_uaf` syscall (`__NR_crow_uaf` 451), sanitized UAPI headers exported to `/tmp/uapi_hdr`, and a user-space harness confirming that `ALLOC`, `READ`, `WRITE`, `CALL`, and `FREE` all reach kernel space as expected.
 
 More importantly, the plumbing for our bug is now in place: `CROW_UAF_CMD_FREE` releases the heap object with `kfree()` while leaving a stale pointer behind in `slots[slot]`. In **Part 2**, we will turn that dangling pointer into an actual exploit—analyzing the slab behavior, leaking kernel addresses, and hijacking control flow.
->>>>>>> 73dab2c (Complete: part1)
