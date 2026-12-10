@@ -372,11 +372,11 @@ After reading and doing steps shown in **streypaws** blogpost you will get somet
 
 
 
-Step 8 Test it 
+## Step 8 Test it 
 
 Compile and upload our userspace code to emulated kernel.
 
-![image-20261210104636069](/home/cybercrow/Documents/Projects/BlogPost/CreateHackCustomSyscall/part1/imgs/compile_and_upload.png)
+![image-20261210104636069](./imgs/compile_and_upload.png)
 
 Compilation command shown in **Step 6.**
 
